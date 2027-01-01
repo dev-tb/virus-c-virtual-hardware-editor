@@ -110,3 +110,8 @@ value names were checked against the documentation in [gearmulator](https://gith
 The Access logo (`images/access-logo.png`, `Resources/access-emblem.png`) and the "Access" and "Virus"
 trademarks are the property of their owners (Access Music / Kemper Digital GmbH). They are **not** covered by the AGPL licence of this project.
 This is an independent project, not affiliated with or endorsed by Access Music or Kemper Digital.
+
+## Say thanks
+
+This project is free and open source. If you enjoy it and want to say thanks, follow me on Instagram:
+[@tnrgdj](https://www.instagram.com/tnrgdj)
