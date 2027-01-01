@@ -5,6 +5,14 @@ It makes no sound itself: it controls the synth over MIDI and can return its aud
 
 ![Osc / Filter page](docs/screenshot.png)
 
+## Download
+
+**[Download the latest VST3 for Windows (64-bit)](https://github.com/dev-tb/virus-c-virtual-hardware-editor/releases/latest)**: take the `-vst3.zip` file under *Assets*.
+
+1. Close your DAW and unzip the file.
+2. Copy the whole `Virus C - Virtual Hardware Editor.vst3` folder to `C:\Program Files\Common Files\VST3`.
+3. Start your DAW, rescan plugins, and add the plugin to an instrument track.
+
 ## Features
 
 - All Virus C Single parameters, automatable from the host, two-way synced with the front panel
