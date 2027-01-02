@@ -122,6 +122,28 @@ static void protocol (const juce::File& tmp)
     CHECK (q.library.importFile (f, 3, 0).imported == 128); CHECK (sysex::name (q.library.get (3, 9).patch) == "Snd 9");
     CHECK (PatchLibrary (tmp.getChildFile ("lib2.syx")).get (3, 100).used);
 
+    // The saved state above selects program 5 and sends a patch through the host on restore.
+    // Invalid data must neither change the program nor schedule any MIDI output.
+    {
+        auto state = juce::ValueTree::readFromData (mb.getData(), mb.getSize());
+        const auto encoded = state["patch"].toString();
+        auto damaged = p.currentPatch();
+        damaged[0] = 0xff;
+        const auto highBit = juce::Base64::toBase64 (damaged.data(), damaged.size());
+        for (const auto& bad : { juce::String ("AA=="), encoded + "!!!!", highBit })
+        {
+            state.setProperty ("patch", bad, nullptr);
+            juce::MemoryOutputStream stream;
+            state.writeToStream (stream);
+            Processor target (tmp.getChildFile ("invalid-restore.syx"));
+            const auto before = target.currentPatch();
+            target.setStateInformation (stream.getData(), (int) stream.getDataSize());
+            CHECK (target.program == 0 && target.currentPatch() == before);
+            CHECK (drain (target, 5).empty());
+            CHECK (! target.engine.outputActive());
+        }
+    }
+
     // soft knobs: destination and name belong to the sound, the mode to the synth
     setValue (p, SK1Dest, 94); setValue (p, SK2Name, 12); setValue (p, SK2Mode, 1);
     out = drain (p, 20); CHECK (out.size() == 3);
