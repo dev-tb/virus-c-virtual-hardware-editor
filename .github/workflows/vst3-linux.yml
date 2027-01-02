@@ -1,0 +1,42 @@
+name: Build VST3 on Linux (x86_64)
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install JUCE build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev libjack-jackd2-dev libfontconfig1-dev libfreetype-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libxi-dev xvfb xauth
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --target VirusCEditor_VST3 VirusCEditorTests
+      - name: Run protocol and UI tests
+        run: xvfb-run -a build/VirusCEditorTests_artefacts/Release/VirusCEditorTests "$RUNNER_TEMP/vce-tests"
+      - name: Package VST3 bundle
+        working-directory: build/VirusCEditor_artefacts/Release/VST3
+        run: |
+          bundle='Virus C - Virtual Hardware Editor.vst3'
+          test -s "$bundle/Contents/x86_64-linux/Virus C - Virtual Hardware Editor.so"
+          tar -czf "$GITHUB_WORKSPACE/Virus-C-Linux-x86_64-VST3.tar.gz" "$bundle"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Virus-C-Linux-x86_64-VST3
+          path: Virus-C-Linux-x86_64-VST3.tar.gz
+          if-no-files-found: error
+          retention-days: 14
