@@ -13,6 +13,17 @@ It makes no sound itself: it controls the synth over MIDI and can return its aud
 2. Copy the whole `Virus C - Virtual Hardware Editor.vst3` folder to `C:\Program Files\Common Files\VST3`.
 3. Start your DAW, rescan plugins, and add the plugin to an instrument track.
 
+### macOS on Apple Silicon
+
+For the arm64 VST3, use the **Build VST3 on macOS (arm64)** workflow artifact.
+Quit the DAW, extract the package, open Terminal in the folder containing the VST3 and run
+`/bin/bash ./setup-macos.sh`. Use `--check` to verify the installed copy. Rescan VST3 instruments.
+
+**If it will not load**, a change after signing can break the bundle seal. The workflow signs
+after writing the manifest. macOS may still block a downloaded build because its ad hoc
+signature provides no Developer ID or notarization. Use a native VST3 host and follow the
+[setup, local signing and Gatekeeper guide](docs/macOS.md). This build contains no Intel slice or AU.
+
 ## Features
 
 - All Virus C Single parameters, automatable from the host, two-way synced with the front panel

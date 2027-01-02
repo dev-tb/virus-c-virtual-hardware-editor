@@ -1,0 +1,57 @@
+name: Build VST3 on macOS (arm64)
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+          cmake --build build --config Release --target VirusCEditor_VST3 VirusCEditorTests
+      - name: Run protocol and UI tests
+        run: build/VirusCEditorTests_artefacts/Release/VirusCEditorTests "$RUNNER_TEMP/vce-tests"
+      - name: Sign the finished bundle and package the installer
+        run: |
+          set -euo pipefail
+          product='Virus C - Virtual Hardware Editor'
+          package="$RUNNER_TEMP/Virus-C-macOS"
+          bundle="$package/$product.vst3"
+          archive="$GITHUB_WORKSPACE/Virus-C-macOS-arm64-VST3.zip"
+          mkdir "$package"
+          ditto "build/VirusCEditor_artefacts/Release/VST3/$product.vst3" "$bundle"
+          cp scripts/setup-macos.sh "$package/"
+          cp docs/macOS.md "$package/README.md"
+          test -s "$bundle/Contents/Resources/moduleinfo.json"
+          lipo "$bundle/Contents/MacOS/$product" -verify_arch arm64
+          codesign --force --sign - --timestamp=none "$bundle"
+          codesign --verify --strict --verbose=2 "$bundle"
+          ditto -c -k --keepParent "$package" "$archive"
+          shasum -a 256 "$archive" >> "$GITHUB_STEP_SUMMARY"
+      - name: Test the extracted artifact and its native VST3 exports
+        run: |
+          set -euo pipefail
+          export TMPDIR="$RUNNER_TEMP"
+          product='Virus C - Virtual Hardware Editor'
+          package="$RUNNER_TEMP/extracted/Virus-C-macOS"
+          ditto -x -k Virus-C-macOS-arm64-VST3.zip "$RUNNER_TEMP/extracted"
+          codesign --verify --strict --verbose=2 "$package/$product.vst3"
+          /bin/bash Tests/TestMacSetup.sh "$package" "$GITHUB_WORKSPACE/build/VirusCEditor_artefacts/Release/VST3/$product.vst3"
+          clang -std=c11 -Wall -Wextra -Werror -arch arm64 Tests/Vst3Load.c -o "$RUNNER_TEMP/load-vst3"
+          "$RUNNER_TEMP/load-vst3" "$package/$product.vst3/Contents/MacOS/$product"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Virus-C-macOS-arm64-VST3
+          path: Virus-C-macOS-arm64-VST3.zip
+          if-no-files-found: error
+          retention-days: 14
