@@ -8,7 +8,8 @@ Bound::Bound (Param& param) : p (param), att (param, [this] (float) { repaint();
 
 void Bound::showMenu (juce::Component* target)
 {
-    const auto list = items (p.def.fmt);
+    const auto list = menuItems();
+    const int selected = juce::jmin (value(), list.size() - 1);
     juce::PopupMenu m;
     m.addSectionHeader (p.def.name);
     int shown = 0;
@@ -16,7 +17,7 @@ void Bound::showMenu (juce::Component* target)
     {
         if (shown > 0 && shown % 24 == 0) m.addColumnBreak();
         ++shown;
-        m.addItem (i + 1, list[i], true, i == value());
+        m.addItem (i + 1, list[i], true, i == selected);
     }
     m.setLookAndFeel (&getLookAndFeel());
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (target != nullptr ? target : this),
@@ -269,6 +270,23 @@ void LedButton::mouseDown (const juce::MouseEvent&)
 // ------------------------------------------------------------------------------------------------ Selector
 
 Selector::Selector (Param& pr, juce::String l) : Bound (pr), text (std::move (l)) {}
+
+// Some parameters are continuous in one effect mode and discrete in another.
+void Selector::setChoices (juce::StringArray list)
+{
+    choices = std::move (list);
+    toText = [this] (int v) { return choices.isEmpty() ? p.text() : choices[juce::jlimit (0, choices.size() - 1, v)]; };
+    repaint();
+}
+
+void Selector::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& w)
+{
+    if (w.deltaY == 0.0f) return;
+    const int last = choices.isEmpty() ? p.def.max : choices.size() - 1;
+    const int current = juce::jmin (value(), last);
+    const int next = juce::jlimit (p.def.min, last, current + (w.deltaY > 0 ? -1 : 1));
+    if (next != current) set (next);
+}
 
 void Selector::paint (Graphics& g)
 {
