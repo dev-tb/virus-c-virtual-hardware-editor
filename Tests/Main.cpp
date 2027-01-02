@@ -132,6 +132,16 @@ static void protocol (const juce::File& tmp)
     {
         auto state = juce::ValueTree::readFromData (mb.getData(), mb.getSize());
         const auto encoded = state["patch"].toString();
+        // early versions saved the same properties under another type name; those projects must still open
+        {
+            juce::ValueTree older ("OlderVersion");
+            older.copyPropertiesFrom (state, nullptr);
+            juce::MemoryOutputStream stream;
+            older.writeToStream (stream);
+            Processor target (tmp.getChildFile ("older-restore.syx"));
+            target.setStateInformation (stream.getData(), (int) stream.getDataSize());
+            CHECK (target.program == (int) state["program"] && target.currentPatch() == p.currentPatch());
+        }
         auto damaged = p.currentPatch();
         damaged[0] = 0xff;
         const auto highBit = juce::Base64::toBase64 (damaged.data(), damaged.size());

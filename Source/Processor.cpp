@@ -495,7 +495,6 @@ void Processor::getStateInformation (juce::MemoryBlock& mb)
 
 static std::optional<sysex::Patch> decodeSound (const juce::ValueTree& state)
 {
-    if (! state.hasType ("VirusCEditor")) return std::nullopt;
     const auto encoded = state["patch"].toString();
     juce::MemoryOutputStream os;
     sysex::Patch patch;
