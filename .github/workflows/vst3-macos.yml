@@ -1,26 +1,41 @@
 name: Build VST3 on macOS (arm64)
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      intel_runner:
+        description: 'Cross-compile on an Intel Mac if arm64 runners are unavailable (no native load test)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.intel_runner && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 45
     env:
-      CMAKE_BUILD_PARALLEL_LEVEL: 2
+      CMAKE_BUILD_PARALLEL_LEVEL: ${{ inputs.intel_runner && 3 || 2 }}
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Configure and build
+      - name: Build the Apple Silicon plug-in
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
-          cmake --build build --config Release --target VirusCEditor_VST3 VirusCEditorTests
-      - name: Run protocol and UI tests
-        run: build/VirusCEditorTests_artefacts/Release/VirusCEditorTests "$RUNNER_TEMP/vce-tests"
+          cmake --build build --config Release --target VirusCEditor_VST3
+      - name: Run protocol and UI tests on the host
+        run: |
+          test_build=build
+          if [[ "$(uname -m)" == x86_64 ]]; then
+            test_build=native
+            cmake -S . -B native -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+              -DFETCHCONTENT_SOURCE_DIR_JUCE="$GITHUB_WORKSPACE/build/_deps/juce-src"
+          fi
+          cmake --build "$test_build" --config Release --target VirusCEditorTests
+          "$test_build/VirusCEditorTests_artefacts/Release/VirusCEditorTests" "$RUNNER_TEMP/vce-tests"
       - name: Sign the finished bundle and package the installer
         run: |
           set -euo pipefail
@@ -38,7 +53,7 @@ jobs:
           codesign --verify --strict --verbose=2 "$bundle"
           ditto -c -k --keepParent "$package" "$archive"
           shasum -a 256 "$archive" >> "$GITHUB_STEP_SUMMARY"
-      - name: Test the extracted artifact and its native VST3 exports
+      - name: Verify the extracted artifact and its VST3 exports
         run: |
           set -euo pipefail
           export TMPDIR="$RUNNER_TEMP"
@@ -46,12 +61,24 @@ jobs:
           package="$RUNNER_TEMP/extracted/Virus-C-macOS"
           ditto -x -k Virus-C-macOS-arm64-VST3.zip "$RUNNER_TEMP/extracted"
           codesign --verify --strict --verbose=2 "$package/$product.vst3"
-          /bin/bash Tests/TestMacSetup.sh "$package" "$GITHUB_WORKSPACE/build/VirusCEditor_artefacts/Release/VST3/$product.vst3"
-          clang -std=c11 -Wall -Wextra -Werror -arch arm64 Tests/Vst3Load.c -o "$RUNNER_TEMP/load-vst3"
-          "$RUNNER_TEMP/load-vst3" "$package/$product.vst3/Contents/MacOS/$product"
+          binary="$package/$product.vst3/Contents/MacOS/$product"
+          minimum=$(xcrun vtool -show-build "$binary" | awk '$1 == "minos" {print $2}')
+          echo "Minimum macOS version $minimum"
+          [[ $minimum == "$MACOSX_DEPLOYMENT_TARGET" || $minimum == "$MACOSX_DEPLOYMENT_TARGET.0" ]]
+          if [[ "$(uname -m)" == x86_64 ]]; then
+            echo "::notice::Cross-build only. Run the installer and plug-in load test on Apple Silicon."
+            nm -gU "$binary" > "$RUNNER_TEMP/exports"
+            for symbol in _bundleEntry _bundleExit _GetPluginFactory; do
+              grep -E "[[:space:]]${symbol}$" "$RUNNER_TEMP/exports"
+            done
+          else
+            /bin/bash Tests/TestMacSetup.sh "$package" "$GITHUB_WORKSPACE/build/VirusCEditor_artefacts/Release/VST3/$product.vst3"
+            clang -std=c11 -Wall -Wextra -Werror -arch arm64 Tests/Vst3Load.c -o "$RUNNER_TEMP/load-vst3"
+            "$RUNNER_TEMP/load-vst3" "$binary"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Virus-C-macOS-arm64-VST3
+          name: Virus-C-macOS-arm64-VST3${{ runner.arch == 'X64' && '-cross' || '' }}
           path: Virus-C-macOS-arm64-VST3.zip
           if-no-files-found: error
           retention-days: 14

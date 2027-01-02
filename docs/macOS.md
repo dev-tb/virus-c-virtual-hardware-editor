@@ -1,6 +1,10 @@
 # Virus C on macOS · Apple Silicon VST3
 
-Use an Apple Silicon Mac and a native arm64 host that scans VST3 instruments. This build does not include an Intel slice or an Audio Unit for Logic. Quit the DAW and any plug-in scanner before installing.
+The plug-in targets macOS 11.0 or later. Use an Apple Silicon Mac and a native arm64 host that scans VST3 instruments. This build does not include an Intel slice or an Audio Unit for Logic. Quit the DAW and any plug-in scanner before installing.
+
+## Choose a build runner
+
+The default workflow builds and tests on Apple Silicon. If GitHub cannot allocate an arm64 runner, select the Intel cross-compilation option under **Run workflow**. Both paths produce the same arm64 format and check the signature after extraction. The Intel job runs the editor tests on Intel and inspects the arm64 exports. Its artifact name ends in `-cross`. Installation and loading still need verification on Apple Silicon.
 
 ## Install an Actions build
 
@@ -31,7 +35,7 @@ If the scan triggers a warning, check **System Settings → Privacy & Security**
 With Xcode Command Line Tools, CMake 3.22 or later and the project's portable link declaration, run this in the source checkout. CMake fetches JUCE when it is not vendored.
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
 cmake --build build --config Release --target VirusCEditor_VST3
 bundle="$PWD/build/VirusCEditor_artefacts/Release/VST3/Virus C - Virtual Hardware Editor.vst3"
 /bin/bash scripts/setup-macos.sh --local-build "$bundle"

@@ -15,7 +15,7 @@ It makes no sound itself: it controls the synth over MIDI and can return its aud
 
 ### macOS on Apple Silicon
 
-For the arm64 VST3, use the **Build VST3 on macOS (arm64)** workflow artifact.
+For the arm64 VST3 targeting macOS 11 or later, use the **Build VST3 on macOS (arm64)** workflow artifact.
 Quit the DAW, extract the package, open Terminal in the folder containing the VST3 and run
 `/bin/bash ./setup-macos.sh`. Use `--check` to verify the installed copy. Rescan VST3 instruments.
 
