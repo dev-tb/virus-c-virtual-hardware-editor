@@ -7,10 +7,19 @@ It makes no sound itself: it controls the synth over MIDI and can return its aud
 
 ## Download
 
-**[Download the latest VST3 for Windows (64-bit)](https://github.com/dev-tb/virus-c-virtual-hardware-editor/releases/latest)**: take the `-vst3.zip` file under *Assets*.
+**[Download the latest VST3 for Windows or Linux (64-bit)](https://github.com/dev-tb/virus-c-virtual-hardware-editor/releases/latest)**: take the
+`windows-x64-vst3.zip` or the `linux-x64-vst3.tar.gz` file under *Assets*.
+
+**Windows**
 
 1. Close your DAW and unzip the file.
 2. Copy the whole `Virus C - Virtual Hardware Editor.vst3` folder to `C:\Program Files\Common Files\VST3`.
+3. Start your DAW, rescan plugins, and add the plugin to an instrument track.
+
+**Linux** (x86-64, Ubuntu 24.04 or another distribution with glibc 2.38 or newer)
+
+1. Close your DAW and unpack the file.
+2. Copy the whole `Virus C - Virtual Hardware Editor.vst3` folder to `~/.vst3`.
 3. Start your DAW, rescan plugins, and add the plugin to an instrument track.
 
 ## Features
@@ -54,7 +63,8 @@ Six of the thirteen built-in themes:
 
 ## Status
 
-This is an early version, tested on Windows only. Export your RAM banks before you write sounds to the synth.
+This is an early version. Only the Windows version has been used with a real synth; the Linux version has only passed
+the automatic tests. Export your RAM banks before you write sounds to the synth.
 
 - The live modulation display needs more work: speeds, depths and LFO shapes are estimates and can differ from what you hear.
 - The Windows builds are not code-signed, so Windows may show a warning.
