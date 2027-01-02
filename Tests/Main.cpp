@@ -75,6 +75,11 @@ static void protocol (const juce::File& tmp)
     CHECK (d.size() == 267);
     auto m = sysex::parse (d.data(), d.size());
     CHECK (m.type == sysex::Message::single && m.patch == x);
+    // A checksummed dump without F7 must not be mistaken for a checksum-free dump.
+    CHECK (sysex::parse (d.data(), d.size() - 1).type == sysex::Message::none);
+    auto unterminated = sysex::paramChange (16, 0, 0x40, 40, 100);
+    unterminated.back() = 0;
+    CHECK (sysex::parse (unterminated.data(), unterminated.size()).type == sysex::Message::none);
     d[50] ^= 1; CHECK (sysex::parse (d.data(), d.size()).type == sysex::Message::badChecksum);
 
     // nothing leaves without an output; opening one asks for the current sound

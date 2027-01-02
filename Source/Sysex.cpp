@@ -36,7 +36,7 @@ Bytes singleDump (int d, int bank, int program, const Patch& p)
 Message parse (const juce::uint8* d, size_t n)
 {
     Message m;
-    if (n < 8 || d[0] != 0xf0 || d[1] != 0x00 || d[2] != 0x20 || d[3] != 0x33 || d[4] != 0x01) return m;
+    if (n < 8 || d[0] != 0xf0 || d[n - 1] != 0xf7 || d[1] != 0x00 || d[2] != 0x20 || d[3] != 0x33 || d[4] != 0x01) return m;
     if (std::any_of (d + 5, d + n - 1, [] (juce::uint8 b) { return b > 127; })) return m;     // damaged: the numbers below are used as indexes
     m.type = Message::other;
     const int cmd = d[6];
