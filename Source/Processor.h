@@ -54,7 +54,8 @@ public:
     bool autoRead = true;                                // read the banks that are missing in the library once the synth answers
     juce::uint32 fetchPatience = 5000;                   // ms without an answer
     juce::String fetchStatus() const;
-    enum class Link { noPort, waiting, linked } link() const;
+    enum class Link { noPort, waiting, linked };
+    Link link() const;
     juce::String status;                                 // last event, shown on the config page
     int statusRevision = 0;
     void setStatus (const juce::String& s) { status = s; ++statusRevision; }
