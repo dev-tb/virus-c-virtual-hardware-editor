@@ -1,3 +1,4 @@
+#include <optional>
 #include "Processor.h"
 #include "Editor.h"
 
@@ -492,18 +493,29 @@ void Processor::getStateInformation (juce::MemoryBlock& mb)
     t.writeToStream (os);
 }
 
+static std::optional<sysex::Patch> decodeSound (const juce::ValueTree& state)
+{
+    if (! state.hasType ("VirusCEditor")) return std::nullopt;
+    const auto encoded = state["patch"].toString();
+    juce::MemoryOutputStream os;
+    sysex::Patch patch;
+    if (! juce::Base64::convertFromBase64 (os, encoded) || os.getDataSize() != patch.size())
+        return std::nullopt;
+    std::copy_n ((const juce::uint8*) os.getData(), patch.size(), patch.begin());
+    if (std::any_of (patch.begin(), patch.end(), [] (juce::uint8 byte) { return byte > 127; }))
+        return std::nullopt;
+    return patch;
+}
+
 void Processor::setStateInformation (const void* d, int n)
 {
+    if (d == nullptr || n <= 0) return;
     auto t = juce::ValueTree::readFromData (d, (size_t) n);
     if (! t.hasProperty ("patch")) return;
-
-    juce::MemoryOutputStream os;
-    if (juce::Base64::convertFromBase64 (os, t["patch"].toString()) && os.getDataSize() == 256)
-    {
-        sysex::Patch p;
-        std::copy_n ((const juce::uint8*) os.getData(), 256, p.begin());
-        applyPatch (p, false);
-    }
+    // Finish validation before mutating the live patch or arming MIDI restore.
+    const auto sound = decodeSound (t);
+    if (! sound) return;
+    applyPatch (*sound, false);
     const int master = t.getProperty ("master", 100);
     hw[MasterVol] = master;
     setParam (param (MasterVol), master);
