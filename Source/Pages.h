@@ -3,7 +3,7 @@
 
 namespace vce
 {
-/** Everything is laid out in the pixel coordinates of Mockup.png; the window frame starts at (19,33). */
+/** Everything is laid out in the pixel coordinates of the design mockup; the window frame starts at (19,33). */
 constexpr int originX = 19, originY = 33, designW = 979, designH = 583;
 constexpr int pageTop = 136, pageBottom = 530;
 enum Tab { easyTab, mainTab, lfoTab, fxTab, arpTab, configTab, browserTab, numTabs, themeTab = numTabs };   // themeTab has no button in the tab bar
