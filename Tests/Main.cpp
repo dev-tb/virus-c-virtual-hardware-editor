@@ -355,6 +355,30 @@ static void screenshots (const juce::File& dir)
     {
         p.param (DlyMode).setValueNotifyingHost (p.param (DlyMode).convertTo0to1 ((float) m));
         s.showTab (fxTab); visit (s);
+        const int id = m == 1 ? DlyShape : DlyDepth;
+        const int last = m == 1 ? 5 : 3;
+        auto page = makePage (fxTab, p);
+        Selector* selector = nullptr;
+        for (auto* child : page->getChildren())
+            if (auto* box = dynamic_cast<Selector*> (child); box && box->isVisible() && box->p.def.id == id) selector = box;
+        CHECK (selector != nullptr);
+        if (selector == nullptr) continue;
+        const auto options = selector->menuItems();
+        CHECK (options.size() == last + 1);
+        const int saved = selector->value();
+        setValue (p, id, 127);
+        CHECK (selector->value() == 127 && selector->valueString() == options[last]);
+        const auto now = juce::Time::getCurrentTime();
+        const juce::MouseEvent event (juce::Desktop::getInstance().getMainMouseSource(), {}, {}, 1.0f, 0, 0, 0, 0, selector, selector, now, {}, now, 1, false);
+        juce::MouseWheelDetails wheel {};
+        wheel.deltaY = 1.0f;
+        selector->mouseWheelMove (event, wheel);
+        CHECK (selector->value() == last - 1);
+        wheel.deltaY = -1.0f;
+        selector->mouseWheelMove (event, wheel);
+        selector->mouseWheelMove (event, wheel);
+        CHECK (selector->value() == last);
+        setValue (p, id, saved);
     }
     for (auto& d : defs())
     {

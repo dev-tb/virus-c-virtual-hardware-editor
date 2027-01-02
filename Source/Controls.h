@@ -32,6 +32,7 @@ public:
     int value() const { return p.get(); }
     void set (int v) { att.setValueAsCompleteGesture ((float) juce::jlimit (p.def.min, p.def.max, v)); if (onEdit) onEdit(); }
     void showMenu (juce::Component* target = nullptr);
+    virtual juce::StringArray menuItems() const { return items (p.def.fmt); }
     std::function<juce::String (int)> toText;            // override when the meaning depends on another parameter
     ModRange mod;                                        // kept up to date by the page
     virtual juce::Rectangle<float> dropArea() const { return getLocalBounds().toFloat(); }       // marked while a source is dragged
@@ -105,11 +106,14 @@ class Selector : public Bound
 {
 public:
     Selector (Param&, juce::String label);
+    void setChoices (juce::StringArray);
+    juce::StringArray menuItems() const override { return choices.isEmpty() ? Bound::menuItems() : choices; }
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override { showMenu(); }
-    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& w) override { set (value() + (w.deltaY > 0 ? -1 : 1)); }
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 private:
     juce::String text;
+    juce::StringArray choices;
 };
 
 /** Red display with the value of a knob next to it; drag it like the knob, double-click for the default. */

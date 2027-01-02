@@ -575,8 +575,8 @@ public:
         shape = &select (DlyShape, "", 396, 238, 100);
         damping = &knob (DlyShape, "DAMPING", 446, 240, K::plain, 10); damping->labelGap = 17.5f; damping->labelSize = 8.0f;
         size = &select (DlyDepth, "SIZE", 0, 0, 72); size->setBounds (368 - originX, 190 - pageTop, 72, 33);
-        size->toText = [] (int v) { const char* n[] { "Ambience", "Small Rm", "Large Rm", "Hall" }; return juce::String (n[juce::jlimit (0, 3, v)]); };
-        shape->toText = [] (int v) { return items (Fmt::delayLfo)[juce::jlimit (0, 5, v)]; };
+        size->setChoices ({ "Ambience", "Small Rm", "Large Rm", "Hall" });
+        shape->setChoices (items (Fmt::delayLfo));
         modeAtt = std::make_unique<juce::ParameterAttachment> (proc.param (DlyMode), [this] (float v) { showMode ((int) v); });
         showMode (proc.param (DlyMode).get());
 
