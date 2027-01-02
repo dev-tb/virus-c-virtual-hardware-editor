@@ -320,6 +320,23 @@ static void motions (const juce::File& dir)
     setValue (p, L2Env, 1); setValue (p, L2Shape, 2); send (0x90, 60, 100); CHECK (now (Cut1) > 0.9f); m.advance (0.25); CHECK (std::abs (now (Cut1) - 0.49f) < 0.03f);
     run (1); CHECK (juce::exactlyEqual (now (Cut1), 0.0f)); setValue (p, L2Env, 0);
 
+    // every note starts the LFOs afresh, whatever the key trigger, LFO mode and key mode are
+    setValue (p, L2Trig, 0); setValue (p, L2Shape, 0);
+    for (int key : { 0, 1, 2, 3, 4, 5 }) for (int mono : { 0, 1 })
+    {
+        setValue (p, KeyMode, key); setValue (p, L2Mode, mono);
+        for (int note : { 60, 64, 64, 67 })              // legato, and the same key twice
+        {
+            send (0x90, note, 100); CHECK (std::abs (now (Cut1)) < 0.01f);
+            m.advance (0.125); CHECK (now (Cut1) > 0.9f); m.advance (0.06);
+        }
+        if (key == 0) { send (0x80, 67, 0); const float older = now (Cut1); CHECK (mono ? std::abs (older - 0.729f) < 0.02f : older < -0.9f); }    // in poly the older key has an LFO of its own, 0.74 cycles on
+        send (0xb0, 120, 0);
+    }
+    setValue (p, KeyMode, 0); setValue (p, L2Mode, 0);
+    setValue (p, L2Trig, 64); send (0x90, 60, 100); m.advance (0.125); CHECK (now (Cut1) < -0.9f);      // starts halfway when the trigger says so
+    send (0xb0, 120, 0); setValue (p, L2Trig, 1);
+
     // symmetry bends every shape in its own way, and the dot follows: falling or rising sawtooth, pulse width, decay
     {
         auto at = [&] (int shape, int sym, double phase) { setValue (p, L2Shape, shape); setValue (p, L2Sym, sym); send (0xb0, 120, 0); send (0x90, 60, 100); m.advance (phase / 4); m.advance (phase / 4); return now (Cut1); };

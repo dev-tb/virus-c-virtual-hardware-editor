@@ -34,15 +34,15 @@ void Motion::midi (const juce::uint8* d, size_t n)
 
 void Motion::start (Voice& v, bool envelopes)
 {
-    if (! envelopes) return;
+    offset.fill (0);                                     // nothing of the previous note may colour the first step of this one
     v.age = 0; v.rnd = rng.nextFloat() * 2 - 1; v.seed = rng.nextInt (1 << 20);
-    v.filter.stage = v.amp.stage = Env::attack;
-    const int trig[] { L1Trig, L2Trig, 0 }, mode[] { L1Mode, L2Mode, L3Mode }, once[] { L1Env, L2Env, 0 };
+    if (envelopes) v.filter.stage = v.amp.stage = Env::attack;
+    const int trig[] { L1Trig, L2Trig, 0 }, mode[] { L1Mode, L2Mode, L3Mode };
     for (int i = 0; i < 3; ++i)
     {
         const int t = trig[i] ? proc.param (trig[i]).get() : 0;
-        const bool single = once[i] && proc.param (once[i]).get() != 0;
-        v.phase[i] = t > 0 ? (t - 1) / 126.0 : single ? 0.0 : proc.param (mode[i]).get() ? freePhase[i] : rng.nextDouble();
+        v.phase[i] = t > 0 ? (t - 1) / 126.0 : 0.0;
+        if (proc.param (mode[i]).get() != 0) for (auto& other : voices) other.phase[i] = v.phase[i];      // one LFO for all voices
     }
 }
 
@@ -132,7 +132,6 @@ void Motion::advance (double dt)
 {
     dt = juce::jlimit (0.0, 0.25, dt);
     // The screen cannot follow fast LFOs: above 7 Hz they are shown slower instead of flickering at random
-    for (int i = 0; i < 3; ++i) freePhase[i] = std::fmod (freePhase[i] + dt * juce::jmin (7.0, lfoHz (i, 60)), 4096.0);
     for (auto& v : voices)
     {
         v.age += dt;

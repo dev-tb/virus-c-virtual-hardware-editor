@@ -7,7 +7,8 @@ class Processor;
 
 /** Follows the notes that are played and works out where the envelopes and LFOs are at this moment, so the
     interface can show modulation as it happens. The Virus does not report this over MIDI: times and speeds are
-    estimates, and an LFO that is not triggered by the key runs at its own unknown phase. Message thread only. */
+    estimates. Every note starts the display afresh; an LFO without a key trigger really runs on at a phase that
+    is unknown here, so it is shown from the start of its wave. Message thread only. */
 class Motion
 {
 public:
@@ -43,7 +44,6 @@ private:
     std::vector<int> down;                               // keys that are pressed, oldest first
     std::array<juce::uint8, 128> cc {};
     float bendValue = 0, pressure = 0;
-    double freePhase[3] {};
     juce::Random rng;
 };
 }
